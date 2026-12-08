@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050506">
+<title>Offline — REKUT Studio</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;
+    background:#050506;color:#f2f2f4;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;padding:24px}
+  .box{max-width:420px}
+  h1{font-size:clamp(28px,7vw,40px);letter-spacing:-.03em;text-transform:uppercase;margin-bottom:6px}
+  h1 span{color:#8b85f2;font-size:.45em;display:block;letter-spacing:.5em;margin-top:6px}
+  .line{width:64px;height:2px;background:#ff3b2f;margin:22px auto;box-shadow:0 0 12px rgba(255,59,47,.8)}
+  p{color:#8c8c97;line-height:1.6;margin-bottom:26px}
+  button{background:#ff3b2f;color:#fff;border:0;padding:14px 30px;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>REKUT<span>STUDIO</span></h1>
+    <div class="line"></div>
+    <p>You're offline right now. Check your internet connection and try again.</p>
+    <button onclick="location.reload()">Try again</button>
+  </div>
+</body>
+</html>
