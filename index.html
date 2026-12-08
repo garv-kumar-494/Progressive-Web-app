@@ -2009,6 +2009,10 @@ document.getElementById('projectForm').addEventListener('submit', function(e){
 /* ============================================================
    11. PWA — service worker + install popup
    ============================================================ */
+/* ============================================================
+   11. PWA — service worker + install popup
+   (har reload par aayega, band karne par 5 sec baad dobara aayega)
+   ============================================================ */
 (function(){
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -2016,62 +2020,84 @@ document.getElementById('projectForm').addEventListener('submit', function(e){
     });
   }
 
-  const bar    = document.getElementById('installBar');
-  const btn    = document.getElementById('installBtn');
-  const close  = document.getElementById('installClose');
-  const sheet  = document.getElementById('iosSheet');
-  const iosOk  = document.getElementById('iosOk');
-  const KEY    = 'rekut_install_dismissed';
-  const WAIT   = 7 * 24 * 60 * 60 * 1000; // dismissed -> 7 din tak nahi dikhega
+  const bar   = document.getElementById('installBar');
+  const btn   = document.getElementById('installBtn');
+  const close = document.getElementById('installClose');
+  const sheet = document.getElementById('iosSheet');
+  const iosOk = document.getElementById('iosOk');
+  const sub   = bar.querySelector('.install-text span');
+  const REPEAT_MS = 5000; // band karne ke 5 sec baad dobara
 
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  let deferred = null, ready = false;
 
-  function dismissedRecently(){
-    try { const t = Number(localStorage.getItem(KEY)); return t && Date.now() - t < WAIT; } catch(e){ return false; }
-  }
+  let deferred = null, ready = false, canInstall = false, installed = false, timer = null;
+
   function show(){
-    if (isStandalone || dismissedRecently()) return;
-    btn.textContent = deferred ? 'Install' : 'How to install';
+    if (isStandalone || installed || !ready || !(canInstall || isIOS)) return;
+    if (document.body.classList.contains('has-install')) return;
+    if (deferred) {
+      btn.textContent = 'Install';
+    } else if (isIOS) {
+      btn.textContent = 'How to install';
+    } else {
+      btn.textContent = 'How to install';
+      sub.textContent = 'Browser menu (⋮) → Install app';
+    }
     bar.hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('has-install')));
   }
-  function hide(remember){
+
+  function hide(){
     document.body.classList.remove('has-install');
-    setTimeout(() => { bar.hidden = true; }, 650);
-    if (remember) { try { localStorage.setItem(KEY, String(Date.now())); } catch(e){} }
+    setTimeout(() => { if (!document.body.classList.contains('has-install')) bar.hidden = true; }, 650);
   }
-  function tryShow(){ if (ready && (deferred || isIOS)) show(); }
+
+  // band karo -> 5 sec baad phir dikhao
+  function hideAndRepeat(){
+    hide();
+    clearTimeout(timer);
+    if (installed) return;
+    timer = setTimeout(show, REPEAT_MS);
+  }
 
   // Chrome / Edge / Android / Samsung browser
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferred = e;
-    tryShow();
+    canInstall = true;
+    show();
   });
-  window.addEventListener('appinstalled', () => { deferred = null; hide(false); });
 
-  // Popup preloader ke baad dikhao
-  const go = () => setTimeout(() => { ready = true; tryShow(); }, INTRO_MS + 1200);
+  window.addEventListener('appinstalled', () => {
+    installed = true;
+    deferred = null;
+    clearTimeout(timer);
+    hide();
+  });
+
+  // Preloader ke baad pehli baar dikhao (har reload par)
+  const go = () => setTimeout(() => { ready = true; show(); }, INTRO_MS + 1200);
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
 
   btn.addEventListener('click', async () => {
     if (deferred) {
-      deferred.prompt();
-      const choice = await deferred.userChoice;
+      const ev = deferred;
       deferred = null;
-      hide(choice.outcome === 'dismissed');
+      ev.prompt();
+      const choice = await ev.userChoice;
+      if (choice.outcome === 'accepted') return;   // install ho gaya
+      hideAndRepeat();                              // cancel kiya -> 5 sec baad phir
     } else if (isIOS) {
       sheet.classList.add('show');
     }
   });
-  close.addEventListener('click', () => hide(true));
-  iosOk.addEventListener('click', () => { sheet.classList.remove('show'); hide(true); });
+
+  close.addEventListener('click', hideAndRepeat);
+  iosOk.addEventListener('click', () => { sheet.classList.remove('show'); hideAndRepeat(); });
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.classList.remove('show'); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.classList.remove('show'); });
 })();
 </script>
-
 </body>
 </html>
